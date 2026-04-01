@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>РУС-4 俄语专四备考系统</title>
+  <meta name="description" content="俄语专业四级备考一体化学习系统 - 语法、练习、听力、词汇、模拟考试">
+  <link rel="stylesheet" href="style.css">
+  <!-- Firebase SDK (compat CDN) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+</head>
+<body>
+  <!-- ==================== 登录页面 ==================== -->
+  <div class="login-page" id="login-page">
+    <div class="login-container">
+      <div class="login-logo">🇷🇺</div>
+      <h1 class="login-title">РУС-4 备考系统</h1>
+      <p class="login-subtitle">СИСТЕМА ПОДГОТОВКИ К ТРЯ-4</p>
+      <div class="login-tabs">
+        <div class="login-tab active" onclick="switchLoginTab('login')">登录</div>
+        <div class="login-tab" onclick="switchLoginTab('register')">注册</div>
+      </div>
+      <!-- 登录表单 -->
+      <form class="login-form" id="login-form" onsubmit="handleLogin(event)">
+        <input type="email" id="login-email" placeholder="邮箱 / Email" required>
+        <input type="password" id="login-password" placeholder="密码 / Пароль" required>
+        <button type="submit" class="btn btn-primary btn-lg" style="width:100%">登录 / Войти</button>
+      </form>
+      <!-- 注册表单 -->
+      <form class="login-form" id="register-form" style="display:none" onsubmit="handleRegister(event)">
+        <input type="text" id="reg-name" placeholder="姓名 / Имя" required>
+        <input type="email" id="reg-email" placeholder="邮箱 / Email" required>
+        <input type="password" id="reg-password" placeholder="密码 (至少6位)" required minlength="6">
+        <button type="submit" class="btn btn-primary btn-lg" style="width:100%">注册 / Регистрация</button>
+      </form>
+      <p class="login-hint">首次使用请先注册，或使用教师分配的账号登录</p>
+    </div>
+  </div>
+
+  <!-- ==================== 主应用 ==================== -->
+  <div class="app-container" id="app-container" style="display:none">
+    <!-- 侧边栏 -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="sidebar-logo">
+          <div class="logo-icon">🇷🇺</div>
+          <div class="logo-text">
+            <div class="logo-title">РУС-4 备考系统</div>
+            <div class="logo-subtitle">СИСТЕМА ПОДГОТОВКИ</div>
+          </div>
+        </div>
+      </div>
+      <!-- 用户信息 -->
+      <div class="user-info">
+        <div class="user-name" id="user-display-name">—</div>
+        <div class="user-role" id="user-role">🧑‍🎓 学生</div>
+        <button class="btn btn-sm btn-secondary" onclick="logoutUser()" style="margin-top:6px;font-size:11px">退出 / Выйти</button>
+      </div>
+      <div class="countdown-badge">
+        <div class="countdown-label">距考试 / До экзамена</div>
+        <div class="countdown-number" id="countdown-num">--</div>
+        <div class="countdown-unit">天 / дней</div>
+      </div>
+      <nav class="sidebar-nav">
+        <div class="nav-section-title">主要 / ГЛАВНОЕ</div>
+        <div class="nav-item active" data-page="dashboard"><span class="nav-icon">📊</span>仪表盘 / Панель</div>
+        <div class="nav-item" data-page="schedule"><span class="nav-icon">📅</span>学习计划 / План</div>
+        <div class="nav-section-title">学习 / УЧЁБА</div>
+        <div class="nav-item" data-page="grammar"><span class="nav-icon">📚</span>语法知识库 / Грамматика</div>
+        <div class="nav-item" data-page="exercises"><span class="nav-icon">📝</span>练习题 / Упражнения</div>
+        <div class="nav-item" data-page="vocabulary"><span class="nav-icon">📖</span>词汇本 / Словарь</div>
+        <div class="nav-section-title">训练 / ТРЕНИРОВКА</div>
+        <div class="nav-item" data-page="listening"><span class="nav-icon">🎧</span>听力训练 / Аудирование</div>
+        <div class="nav-item" data-page="reading"><span class="nav-icon">🎤</span>朗读练习 / Чтение</div>
+        <div class="nav-item" data-page="exam"><span class="nav-icon">⏱️</span>模拟考试 / Экзамен</div>
+        <div class="nav-section-title">复习 / ПОВТОРЕНИЕ</div>
+        <div class="nav-item" data-page="mistakes"><span class="nav-icon">📕</span>错题本 / Ошибки</div>
+        <!-- 管理员入口 -->
+        <div class="nav-section-title" id="nav-admin-title" style="display:none">管理 / УПРАВЛЕНИЕ</div>
+        <div class="nav-item" data-page="admin" id="nav-admin" style="display:none"><span class="nav-icon">👨‍🏫</span>学生管理 / Студенты</div>
+      </nav>
+      <div class="sidebar-footer">
+        <div class="progress-mini">
+          <div class="progress-mini-label"><span>总体进度 / Прогресс</span><span id="sidebar-progress-text">0%</span></div>
+          <div class="progress-mini-bar"><div class="progress-mini-fill" id="sidebar-progress-fill" style="width:0%"></div></div>
+        </div>
+      </div>
+    </aside>
+    <!-- 主内容 -->
+    <main class="main-content">
+      <button class="mobile-menu-btn" onclick="document.getElementById('sidebar').classList.toggle('open')">☰</button>
+      <div class="page active" id="page-dashboard">
+        <div class="page-header"><h1>📊 学习仪表盘 / Панель управления</h1><p class="page-subtitle">今日学习概览与进度追踪</p></div>
+        <div id="dashboard-content"></div>
+      </div>
+      <div class="page" id="page-schedule">
+        <div class="page-header"><h1>📅 学习计划 / Учебный план</h1><p class="page-subtitle">7周系统备考路线图</p></div>
+        <div id="schedule-content"></div>
+      </div>
+      <div class="page" id="page-grammar">
+        <div class="page-header"><h1>📚 语法知识库 / Грамматика</h1><p class="page-subtitle">六大语法专题 · 点击🔊可朗读例句</p></div>
+        <div id="grammar-content"></div>
+      </div>
+      <div class="page" id="page-exercises">
+        <div class="page-header"><h1>📝 练习题 / Упражнения</h1><p class="page-subtitle">选择题型开始练习</p></div>
+        <div id="exercises-content"></div>
+      </div>
+      <div class="page" id="page-vocabulary">
+        <div class="page-header"><h1>📖 词汇本 / Словарь</h1><p class="page-subtitle">核心词汇与变格查询 · 点击★收藏</p></div>
+        <div id="vocabulary-content"></div>
+      </div>
+      <div class="page" id="page-listening">
+        <div class="page-header"><h1>🎧 听力训练 / Аудирование</h1><p class="page-subtitle">选择听力材料开始训练 · 支持变速播放与听写</p></div>
+        <div id="listening-content"></div>
+      </div>
+      <div class="page" id="page-reading">
+        <div class="page-header"><h1>🎤 朗读练习 / Чтение вслух</h1><p class="page-subtitle">选择材料朗读 · 支持语音识别对比（需Chrome）</p></div>
+        <div id="reading-content"></div>
+      </div>
+      <div class="page" id="page-exam">
+        <div class="page-header"><h1>⏱️ 模拟考试 / Пробный экзамен</h1><p class="page-subtitle">模拟真实考试环境，限时答题</p></div>
+        <div id="exam-content"></div>
+      </div>
+      <div class="page" id="page-mistakes">
+        <div class="page-header"><h1>📕 错题本 / Книга ошибок</h1><p class="page-subtitle">错题自动收集 · 标记已掌握后转为灰色</p></div>
+        <div id="mistakes-content"></div>
+      </div>
+      <!-- 管理员页面 -->
+      <div class="page" id="page-admin">
+        <div class="page-header"><h1>👨‍🏫 学生管理面板 / Панель преподавателя</h1><p class="page-subtitle">查看所有学生的学习进度与掌握情况</p></div>
+        <div id="admin-content"></div>
+      </div>
+    </main>
+  </div>
+
+  <!-- 数据文件 -->
+  <script src="data/firebase-config.js"></script>
+  <script src="data/grammar.js"></script>
+  <script src="data/exercises.js"></script>
+  <script src="data/vocabulary.js"></script>
+  <script src="data/schedule.js"></script>
+  <!-- 逻辑文件 -->
+  <script src="firebase-auth.js"></script>
+  <script src="app.js"></script>
+  <script>
+    // 登录/注册 表单切换
+    function switchLoginTab(tab) {
+      document.querySelectorAll('.login-tab').forEach(t => t.classList.remove('active'));
+      document.querySelector(`.login-tab:${tab === 'login' ? 'first-child' : 'last-child'}`).classList.add('active');
+      document.getElementById('login-form').style.display = tab === 'login' ? 'block' : 'none';
+      document.getElementById('register-form').style.display = tab === 'register' ? 'block' : 'none';
+    }
+    async function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value;
+      const password = document.getElementById('login-password').value;
+      await loginUser(email, password);
+    }
+    async function handleRegister(e) {
+      e.preventDefault();
+      const name = document.getElementById('reg-name').value;
+      const email = document.getElementById('reg-email').value;
+      const password = document.getElementById('reg-password').value;
+      await registerUser(email, password, name);
+    }
+    // 初始化 Firebase
+    initFirebase();
+  </script>
+</body>
+</html>
